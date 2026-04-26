@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mr. Rocha’s English Class</title>
+    <!-- Tailwind CSS for modern, responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- html2pdf for generating the PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Chart.js for graphical results -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* Custom styles for print and UI tweaks */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0fdf4; /* Light mint green background */
+        }
+
+        .calendar-wrapper {
+            position: relative;
+        }
+
+        /* Styling the date input to have a light custom icon */
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            cursor: pointer;
+        }
+
+        .pdf-header {
+            display: none;
+        }
+
+        /* When generating PDF, we toggle a class to show this */
+        .printing .pdf-header {
+            display: block;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.25rem;
+            color: #1e3a8a;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #1e3a8a;
+            background-color: #f8fafc;
+        }
+
+        .printing .hide-on-print {
+            display: none !important;
+        }
+
+        .printing .section {
+            display: block !important;
+            page-break-inside: avoid;
+            margin-bottom: 40px;
+        }
+
+        .correct-answer-text {
+            display: none;
+            color: #ef4444;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        .show-correction .correct-answer-text {
+            display: block;
+        }
+    </style>
+</head>
+<body class="text-gray-800 p-4 md:p-8">
+
+    <div id="app-container" class="max-w-5xl mx-auto bg-white shadow-2xl rounded-2xl overflow-hidden relative">
+        
+        <!-- PDF Header (Hidden in normal view) -->
+        <div id="pdf-header" class="pdf-header">
+            Send PDF results by WhatsApp to Mr. Rocha to get credit: 33-3497-1997
+        </div>
+
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-blue-600 to-indigo-600 p-6 md:p-8 text-white">
+            <h1 class="text-3xl md:text-4xl font-bold text-center mb-6 drop-shadow-md">Mr. Rocha’s English Class</h1>
+            
+            <div class="flex flex-col md:flex-row justify-center items-center gap-6 max-w-2xl mx-auto">
+                <div class="w-full md:w-1/2">
+                    <label class="block text-sm font-semibold mb-1 text-blue-100">Student Name</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-3 top-3 text-blue-300"></i>
+                        <input type="text" id="studentName" placeholder="Type your name..." class="w-full pl-10 pr-4 py-2 rounded-lg text-gray-800 border-2 border-transparent focus:border-blue-300 focus:outline-none shadow-inner" required>
+                    </div>
+                </div>
+                
+                <div class="w-full md:w-1/2">
+                    <label class="block text-sm font-semibold mb-1 text-blue-100">Date</label>
+                    <div class="calendar-wrapper relative bg-white rounded-lg border-2 border-transparent focus-within:border-blue-300 shadow-inner overflow-hidden">
+                        <i class="fa-regular fa-calendar absolute right-3 top-3 text-blue-200 pointer-events-none text-lg"></i>
+                        <input type="date" id="studentDate" class="w-full px-4 py-2 text-gray-800 bg-transparent focus:outline-none relative z-10" required>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="bg-gray-100 p-4 border-b hide-on-print">
+            <div class="flex justify-between text-sm font-semibold text-gray-600 mb-2">
+                <span>Progress</span>
+                <span id="progress-text">0%</span>
+            </div>
+            <div class="w-full bg-gray-300 rounded-full h-3">
+                <div id="progress-bar" class="bg-green-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="p-6 md:p-10">
+
+            <!-- ================= SECTION 1 ================= -->
+            <div id="section-1" class="section active">
+                <h2 class="text-2xl font-bold text-indigo-700 border-b-2 border-indigo-200 pb-2 mb-6">1. Creative Minds: Vocabulary</h2>
+                
+                <div class="bg-orange-50 border-l-4 border-orange-400 p-4 mb-6 rounded-r-lg">
+                    <h3 class="font-bold text-orange-800 mb-2"><i class="fa-solid fa-clipboard-question mr-2"></i>Media Quiz</h3>
+                    <p class="text-sm text-gray-700 mb-4">Answer the following questions about your preferences. (All thoughtful answers will be marked correct).</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="quiz-container">
+                        <!-- Questions injected via JS -->
+                    </div>
+                </div>
+
+                <div class="bg-blue-50 border-l-4 border-blue-400 p-4 mb-6 rounded-r-lg">
+                    <h3 class="font-bold text-blue-800 mb-4"><i class="fa-solid fa-briefcase mr-2"></i>Creative Jobs</h3>
+                    <p class="text-sm text-gray-700 mb-4">Match the creative jobs to the definitions: <strong>critic, director, editor, novelist, TV presenter</strong>.</p>
+                    
+                    <div class="space-y-3" id="jobs-container">
+                        <!-- Jobs injected via JS -->
+                    </div>
+                </div>
+
+                <!-- NEW: Listening Audio Section -->
+                <div class="bg-pink-50 border-l-4 border-pink-400 p-4 mb-6 rounded-r-lg">
+                    <h3 class="font-bold text-pink-800 mb-4"><i class="fa-solid fa-headphones mr-2"></i>Listening: Jobs</h3>
+                    <p class="text-sm text-gray-700 mb-4"><strong>1.02</strong> You will hear five people talking about their jobs. Match each speaker to a job in the previous exercise.</p>
+                    
+                    <audio controls class="w-full mb-6 outline-none rounded-full shadow-sm">
+                        <source src="audio1.mp3" type="audio/mpeg">
+                        <source src="audio1.ogg" type="audio/ogg">
+                        Your browser does not support the audio element.
+                    </audio>
+
+                    <div class="space-y-3" id="listening-container">
+                        <!-- Listening injected via JS -->
+                    </div>
+                </div>
+
+                <button class="check-btn w-full md:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-lg transition-colors hide-on-print" onclick="checkAnswers(1)">
+                    <i class="fa-solid fa-check-circle mr-2"></i>Check Answers (Section 1)
+                </button>
+            </div>
+
+            <!-- ================= SECTION 2 ================= -->
+            <div id="section-2" class="section hidden">
+                <h2 class="text-2xl font-bold text-indigo-700 border-b-2 border-indigo-200 pb-2 mb-6">2. Reading: Four to Watch</h2>
+                
+                <p class="mb-4 font-semibold text-gray-700">Read the article about young, talented, and creative people.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 text-sm">
+                    <!-- Text A -->
+                    <div class="bg-gray-50 p-4 rounded-xl shadow-sm border border-gray-200">
+                        <h3 class="font-bold text-lg text-red-600 mb-2"><span class="bg-red-500 text-white rounded-full w-6 h-6 inline-flex items-center justify-center mr-2">A</span> Jackie Evancho</h3>
+                        <p>It was while watching the musical version of <em>Phantom of the Opera</em> on TV that Jackie Evancho found her passion for music. She started singing the songs around her home and revealed a surprisingly mature singing voice. Jackie started entering local singing contests and after seeing the reaction of audiences, her parents realised her <strong class="bg-yellow-200 px-1">potential</strong>. From there, Jackie's life changed dramatically. Her mum started uploading Jackie's performances to the web to share with her ever-increasing numbers of fans. Jackie used the clips to enter an audition for the TV show, <em>America's Got Talent</em> and won a place on the show! Although she wasn't quite good enough to win the show – she finished in second place – it was an incredible achievement. Since the show, she's worked as a professional singer. She's released several albums, toured the US and even starred in a Hollywood thriller.</p>
+                    </div>
+                    <!-- Text B -->
+                    <div class="bg-gray-50 p-4 rounded-xl shadow-sm border border-gray-200">
+                        <h3 class="font-bold text-lg text-pink-600 mb-2"><span class="bg-pink-500 text-white rounded-full w-6 h-6 inline-flex items-center justify-center mr-2">B</span> Nancy Yi Fan</h3>
+                        <p>When Nancy Yi Fan moved to the US from China, aged seven, she spoke hardly any English. She learned by reading classics, she says. It took her two years to write her first novel, <em>Swordbird</em>. When she had finished it, she emailed a copy to several leading publishers in the US. Without an agent, book proposals are rarely read, but Nancy believed in her ability to succeed. And she did – a year later, at the age of 12, she was a published novelist with a bestseller. Now, Nancy has not only completed all three books in the <em>Swordbird</em> series, but also translated them into Chinese herself. The <strong class="bg-yellow-200 px-1">inspiration</strong> for Nancy's series came from a dream and her love of birds. The story is about a world full of birds, at war over a lack of food. Nancy even trained in martial arts in order to write the fight scenes more accurately.</p>
+                    </div>
+                    <!-- Text C -->
+                    <div class="bg-gray-50 p-4 rounded-xl shadow-sm border border-gray-200">
+                        <h3 class="font-bold text-lg text-green-600 mb-2"><span class="bg-green-500 text-white rounded-full w-6 h-6 inline-flex items-center justify-center mr-2">C</span> Emerson Spartz</h3>
+                        <p>As a child, Emerson Spartz read a lot. Instead of having to help around the house, he and his brother were told to read biographies of successful people. At just 12, Emerson persuaded his parents to let him leave school and teach himself at home. Very few children of his age do this, but it quickly proved successful for him. While Emerson was reading the first novel in the Harry Potter series, he came up with the idea of <em>Mugglenet</em> – a website and online forum for Potter fans. He <strong class="bg-yellow-200 px-1">launched</strong> the website when he was still just 12. Over the next five years, Emerson and his parents watched in amazement as the website grew to receive, at its <strong class="bg-yellow-200 px-1">peak</strong>, 50 million visits every month. Emerson even wrote a book for fans on the famous wizard. Now Emerson is running his own company, Spartz Media. The company owns over 20 popular websites especially aimed at young people.</p>
+                    </div>
+                    <!-- Text D -->
+                    <div class="bg-gray-50 p-4 rounded-xl shadow-sm border border-gray-200">
+                        <h3 class="font-bold text-lg text-blue-500 mb-2"><span class="bg-blue-500 text-white rounded-full w-6 h-6 inline-flex items-center justify-center mr-2">D</span> Tom Cassell</h3>
+                        <p>Tom Cassell is an entrepreneur who has turned a hobby into a living. A massive fan of computer gaming, Tom had the idea of filming a game and commenting on the action while he was playing. But just as popular as Tom's comments on the game itself, were the details he gave about what he was up to personally. At first, Tom's father wasn't <strong class="bg-yellow-200 px-1">convinced</strong> the project would be successful. However, when one video got 3,000 views in a day, he changed his mind. It took three years, but Tom's online video channel now has millions of viewers. He travels widely, promoting his videos and is a well-known figure in the video-gaming world. For Tom, this is just the beginning. 'I've got three ultimate goals in life – a job in the games industry, to travel the world and create my own house. I'm going to build my own dream gaming house.'</p>
+                    </div>
+                </div>
+
+                <div class="bg-purple-50 border-l-4 border-purple-400 p-4 mb-6 rounded-r-lg">
+                    <h3 class="font-bold text-purple-800 mb-4"><i class="fa-solid fa-list-check mr-2"></i>Comprehension</h3>
+                    <p class="text-sm text-gray-700 mb-4">Which person (A, B, C, or D) ...</p>
+                    <div class="space-y-3" id="reading-comp-container">
+                        <!-- Reading comp injected via JS -->
+                    </div>
+                </div>
+
+                <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6 rounded-r-lg">
+                    <h3 class="font-bold text-yellow-800 mb-4"><i class="fa-solid fa-pen mr-2"></i>Vocabulary in Context</h3>
+                    <p class="text-sm text-gray-700 mb-4">Complete the sentences with the highlighted words in the texts: <strong>potential, inspiration, launched, peak, convinced</strong>.</p>
+                    <div class="space-y-3" id="reading-vocab-container">
+                        <!-- Reading vocab injected via JS -->
+                    </div>
+                </div>
+
+                <button class="check-btn w-full md:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-lg transition-colors hide-on-print" onclick="checkAnswers(2)">
+                    <i class="fa-solid fa-check-circle mr-2"></i>Check Answers (Section 2)
+                </button>
+            </div>
+
+            <!-- ================= SECTION 3 ================= -->
+            <div id="section-3" class="section hidden">
+                <h2 class="text-2xl font-bold text-indigo-700 border-b-2 border-indigo-200 pb-2 mb-6">3. Grammar: Simple, Continuous or Perfect</h2>
+                
+                <div class="grid md:grid-cols-2 gap-6 mb-6">
+                    <!-- Grammar Ex 1 -->
+                    <div class="bg-blue-50 border-l-4 border-blue-400 p-4 rounded-r-lg">
+                        <h3 class="font-bold text-blue-800 mb-4">Match the examples to the meanings</h3>
+                        <div class="space-y-3 text-sm" id="grammar1-container">
+                            <!-- Injected via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Grammar Ex 2 -->
+                    <div class="bg-red-50 border-l-4 border-red-400 p-4 rounded-r-lg">
+                        <h3 class="font-bold text-red-800 mb-4">Complete the rules</h3>
+                        <p class="text-sm mb-2 text-gray-700">We use the:</p>
+                        <div class="space-y-3 text-sm" id="grammar2-container">
+                            <!-- Injected via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grammar Ex 3 -->
+                <div class="bg-green-50 border-l-4 border-green-400 p-4 mb-6 rounded-r-lg">
+                    <h3 class="font-bold text-green-800 mb-4">Choose the correct sentence or response</h3>
+                    <div class="space-y-4" id="grammar3-container">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+
+                <!-- Grammar Ex 4 -->
+                <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6 rounded-r-lg">
+                    <h3 class="font-bold text-yellow-800 mb-4">Choose the correct verbs in the text</h3>
+                    <div class="text-gray-800 leading-relaxed bg-white p-4 rounded border border-yellow-200 shadow-sm" id="grammar4-container">
+                        <!-- Text with selects injected via JS -->
+                    </div>
+                </div>
+
+                <button class="check-btn w-full md:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-lg transition-colors hide-on-print" onclick="checkAnswers(3)">
+                    <i class="fa-solid fa-check-circle mr-2"></i>Check Answers (Section 3)
+                </button>
+            </div>
+
+            <!-- ================= SECTION 4 ================= -->
+            <div id="section-4" class="section hidden">
+                <h2 class="text-2xl font-bold text-indigo-700 border-b-2 border-indigo-200 pb-2 mb-6">4. Vocabulary: Spelling</h2>
+                
+                <div class="grid md:grid-cols-2 gap-6 mb-6">
+                    <!-- Spelling Ex 1 -->
+                    <div class="bg-teal-50 border-l-4 border-teal-400 p-4 rounded-r-lg">
+                        <h3 class="font-bold text-teal-800 mb-4">Choose the correct spellings</h3>
+                        <div class="space-y-3" id="spelling1-container">
+                            <!-- Injected via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Spelling Ex 2 -->
+                    <div class="bg-orange-50 border-l-4 border-orange-400 p-4 rounded-r-lg">
+                        <h3 class="font-bold text-orange-800 mb-4">Match types of spelling mistakes</h3>
+                        <p class="text-sm mb-4 text-gray-700">Match the mistake type to the misspelled word from Exercise 1: <br><em>(succesful, suprisingly, beleived, Althought, expecially)</em></p>
+                        <div class="space-y-3 text-sm" id="spelling2-container">
+                            <!-- Injected via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Spelling Ex 3 -->
+                <div class="bg-indigo-50 border-l-4 border-indigo-400 p-4 mb-6 rounded-r-lg">
+                    <h3 class="font-bold text-indigo-800 mb-4">Correct the spelling mistakes</h3>
+                    <div class="grid md:grid-cols-2 gap-4" id="spelling3-container">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+
+                <button class="check-btn w-full md:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-lg transition-colors hide-on-print" onclick="checkAnswers(4)">
+                    <i class="fa-solid fa-check-circle mr-2"></i>Check Answers (Section 4)
+                </button>
+            </div>
+
+            <!-- ================= RESULTS VIEW ================= -->
+            <div id="results-view" class="section hidden">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold text-green-600 mb-2">Worksheet Completed!</h2>
+                    <p class="text-gray-600" id="final-feedback">Great job completing the activities.</p>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-8 mb-8">
+                    <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100 flex flex-col items-center justify-center">
+                        <h3 class="font-bold text-xl mb-4 text-gray-700">Overall Score</h3>
+                        <div class="relative w-48 h-48">
+                            <canvas id="scoreChart"></canvas>
+                            <div class="absolute inset-0 flex items-center justify-center flex-col">
+                                <span class="text-3xl font-bold text-gray-800" id="score-percentage">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100">
+                        <h3 class="font-bold text-xl mb-4 text-gray-700">Performance Breakdown</h3>
+                        <canvas id="barChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-6 mb-8 text-center">
+                    <h3 class="font-bold text-blue-800 mb-2"><i class="fa-solid fa-lightbulb text-yellow-500 mr-2"></i>Recommendations</h3>
+                    <p class="text-gray-700" id="recommendations-text">Review the sections where you made mistakes. Pay special attention to the correct answers highlighted in red throughout the document.</p>
+                </div>
+            </div>
+
+        </div> <!-- End Main Content -->
+
+        <!-- Navigation Buttons -->
+        <div class="bg-gray-50 p-4 border-t flex justify-between items-center hide-on-print" id="navigation-bar">
+            <button id="btn-back" class="hidden px-6 py-2 bg-gray-200 text-gray-700 font-bold rounded-lg hover:bg-gray-300 transition" onclick="changeSection(-1)">
+                <i class="fa-solid fa-arrow-left mr-2"></i>Back
+            </button>
+            <div class="flex-grow"></div>
+            <button id="btn-next" class="px-6 py-2 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 shadow-md transition" onclick="changeSection(1)">
+                Next<i class="fa-solid fa-arrow-right ml-2"></i>
+            </button>
+            <button id="btn-submit" class="hidden px-8 py-3 bg-green-500 text-white font-bold rounded-lg hover:bg-green-600 shadow-lg transition transform hover:scale-105" onclick="submitWorksheet()">
+                Submit Worksheet<i class="fa-solid fa-paper-plane ml-2"></i>
+            </button>
+            <button id="btn-pdf" class="hidden px-8 py-3 bg-red-500 text-white font-bold rounded-lg hover:bg-red-600 shadow-lg transition" onclick="generatePDF()">
+                <i class="fa-solid fa-file-pdf mr-2"></i>Download PDF
+            </button>
+        </div>
+
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // Utility for shuffling arrays
+        function shuffleArray(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        // Data Configuration
+        const totalSections = 4;
+        let currentSection = 1;
+        let sectionScores = { 1: 0, 2: 0, 3: 0, 4: 0 };
+        // Max scores per section: Sec 1 (14 quiz + 5 jobs + 5 listening), Sec 2 (13), Sec 3 (24), Sec 4 (16)
+        let sectionMaxScores = { 1: 24, 2: 13, 3: 24, 4: 16 }; 
+        let sectionChecked = { 1: false, 2: false, 3: false, 4: false };
+
+        // CONTENT DATA
+        const quizQuestions = [
+            "1. Have you got a website, or blog, or do you record a podcast?",
+            "2. How often do you post comments on websites?",
+            "3. Have you ever reviewed a movie or TV show online?",
+            "4. Which actor plays your favourite film or TV character?",
+            "5. Can you remember a good scene from a film you've seen recently?",
+            "6. Does your favourite film have an all-star cast or unknown actors?",
+            "7. Have you ever bought the soundtrack to a movie or TV series?",
+            "8. Do you think you have a good singing voice?",
+            "9. Have you ever composed or written a piece of music yourself?",
+            "10. Do you ever learn the lyrics to songs that are in the charts?",
+            "11. Have you ever formed a band? What instrument do you play?",
+            "12. Do you read modern bestsellers, or do you prefer the classics?",
+            "13. What's your favourite series of books?",
+            "14. Are there film versions of any books you like?"
+        ];
+
+        const jobDefinitions = [
+            { id: "j1", text: "1. reviews things and shares their opinion about them.", answer: "critic" },
+            { id: "j2", text: "2. corrects and changes text in a book.", answer: "editor" },
+            { id: "j3", text: "3. tells the actors in a film or play what to do.", answer: "director" },
+            { id: "j4", text: "4. writes fictional books.", answer: "novelist" },
+            { id: "j5", text: "5. introduces a show.", answer: "TV presenter" }
+        ];
+
+        const listeningAudio = [
+            { id: "l1", text: "Speaker 1", answer: "critic" },
+            { id: "l2", text: "Speaker 2", answer: "director" },
+            { id: "l3", text: "Speaker 3", answer: "editor" },
+            { id: "l4", text: "Speaker 4", answer: "novelist" },
+            { id: "l5", text: "Speaker 5", answer: "TV presenter" }
+        ];
+
+        const readingComp = [
+            { id: "r1", text: "1. was inspired by a famous book?", answer: "C" },
+            { id: "r2", text: "2. discovered a talent after watching a film?", answer: "A" },
+            { id: "r3", text: "3. took up a new hobby in order to do something well?", answer: "B" },
+            { id: "r4", text: "4. used a video website to enter a competition?", answer: "A" },
+            { id: "r5", text: "5. provided information about their private life that was well received?", answer: "D" },
+            { id: "r6", text: "6. was confident that their work would be taken seriously?", answer: "B" },
+            { id: "r7", text: "7. had a parent who was initially unsupportive of their idea?", answer: "D" },
+            { id: "r8", text: "8. benefited from a highly unusual form of education?", answer: "C" }
+        ];
+
+        const readingVocab = [
+            { id: "rv1", text: "1. The Olympics is a chance to see many athletes at the _______ of their career.", answer: "peak" },
+            { id: "rv2", text: "2. Lucy is _______ she can sing, but her voice is awful!", answer: "convinced" },
+            { id: "rv3", text: "3. They _______ a competition to design their website.", answer: "launched" },
+            { id: "rv4", text: "4. Do people like Emerson and Nancy give you the _______ to get creative?", answer: "inspiration" },
+            { id: "rv5", text: "5. Mark has the _______ to be a great singer.", answer: "potential" }
+        ];
+
+        const grammar1 = [
+            { id: "g1_1", text: "1. Since the show, she's worked as a professional singer.", answer: "c", options: "a. an action in progress in the present | b. an action in progress in the past | c. an action that started in the past and continues into the present | d. a fact or state in the present | e. a single completed action in the past | f. a past action which links back further in the past" },
+            { id: "g1_2", text: "2. When she had finished it, she emailed a copy...", answer: "f" },
+            { id: "g1_3", text: "3. Now Emerson is running his own company.", answer: "a" },
+            { id: "g1_4", text: "4. The company owns over 20 popular websites.", answer: "d" },
+            { id: "g1_5", text: "5. While Emerson was reading the first novel...", answer: "b" },
+            { id: "g1_6", text: "6. He launched the website when he was still just twelve.", answer: "e" }
+        ];
+
+        const grammar2 = [
+            { id: "g2_1", text: "a. present or past _______ for permanent states and for regular or completed actions.", answer: "simple" },
+            { id: "g2_2", text: "b. present or past _______ for actions or states that are in progress or unfinished.", answer: "continuous" },
+            { id: "g2_3", text: "c. present or past _______ for actions or states that connect two time periods.", answer: "perfect" }
+        ];
+
+        const grammar3 = [
+            { id: "g3_1", q: "1. We didn't have time to speak to Jack for long.", a: "When we arrived, he had left.", b: "When we arrived, he was leaving.", answer: "b" },
+            { id: "g3_2", q: "2. I did nothing yesterday.", a: "I spent the entire day sleeping.", b: "I've spent the entire day sleeping.", answer: "a" },
+            { id: "g3_3", q: "3. What are you up to at the moment?", a: "I often review films online.", b: "I'm reviewing a film online.", answer: "b" },
+            { id: "g3_4", q: "4. I'm looking forward to the next book in the series.", a: "I read all the others.", b: "I've read all the others.", answer: "b" },
+            { id: "g3_5", q: "5. This actor is often in police thrillers.", a: "Yes, he's playing lots of characters like this.", b: "Yes, he plays lots of characters like this.", answer: "b" }
+        ];
+
+        const grammar4Text = `One day, while Kishan Shrikanth <select id="g4_1" data-answer="was travelling" class="g4-input border rounded px-1 text-sm outline-none"><option value=""></option><option value="travelled">travelled</option><option value="was travelling">was travelling</option></select> to school, he saw some young children selling newspapers. He asked his dad why the children weren't at school. His dad <select id="g4_2" data-answer="explained" class="g4-input border rounded px-1 text-sm outline-none"><option value=""></option><option value="explained">explained</option><option value="had explained">had explained</option></select> that many of the children were probably homeless. This conversation <select id="g4_3" data-answer="inspired" class="g4-input border rounded px-1 text-sm outline-none"><option value=""></option><option value="inspired">inspired</option><option value="has inspired">has inspired</option></select> Kishan to write a short story. The story was developed into a film script and at the age of just ten, Kishan <select id="g4_4" data-answer="directed" class="g4-input border rounded px-1 text-sm outline-none"><option value=""></option><option value="directs">directs</option><option value="directed">directed</option></select> the film himself. <br><br>Kishan, who is known as Master Kishan in India, <select id="g4_5" data-answer="was already" class="g4-input border rounded px-1 text-sm outline-none"><option value=""></option><option value="was already">was already</option><option value="has already been">has already been</option></select> an actor at the time. He <select id="g4_6" data-answer="had appeared" class="g4-input border rounded px-1 text-sm outline-none"><option value=""></option><option value="appeared">appeared</option><option value="had appeared">had appeared</option></select> in over 20 films and 1,000 episodes of Indian soap operas. His film about homeless children <select id="g4_7" data-answer="made" class="g4-input border rounded px-1 text-sm outline-none"><option value=""></option><option value="made">made</option><option value="had made">had made</option></select> Kishan the youngest film director in the world. <br><br>Since directing his first film, Kishan <select id="g4_8" data-answer="has won" class="g4-input border rounded px-1 text-sm outline-none"><option value=""></option><option value="won">won</option><option value="has won">has won</option></select> several awards for his work. When he <select id="g4_9" data-answer="isn't working" class="g4-input border rounded px-1 text-sm outline-none"><option value=""></option><option value="doesn't work">doesn't work</option><option value="isn't working">isn't working</option></select> on a film, he studies film-making and special effects and <select id="g4_10" data-answer="dreams" class="g4-input border rounded px-1 text-sm outline-none"><option value=""></option><option value="dreams">dreams</option><option value="is dreaming">is dreaming</option></select> of winning an Oscar, like his hero, the director Steven Spielberg.`;
+
+        const spelling1 = [
+            { id: "s1_1", q: "1. It quickly proved ______ for him.", opts: ["succesful", "successful"], answer: "successful" },
+            { id: "s1_2", q: "2. She revealed a ______ mature singing voice.", opts: ["suprisingly", "surprisingly"], answer: "surprisingly" },
+            { id: "s1_3", q: "3. Nancy ______ in her ability to succeed.", opts: ["believed", "beleived"], answer: "believed" },
+            { id: "s1_4", q: "4. ______ she wasn't quite good enough to win the show...", opts: ["Although", "Althought"], answer: "Although" },
+            { id: "s1_5", q: "5. The company owns over 20 popular websites ______ aimed at young people.", opts: ["especially", "expecially"], answer: "especially" }
+        ];
+
+        const spelling2 = [
+            { id: "s2_a", text: "a. single consonant instead of double:", answer: "succesful" },
+            { id: "s2_b", text: "b. wrong letter:", answer: "expecially" },
+            { id: "s2_c", text: "c. letters in wrong order:", answer: "beleived" },
+            { id: "s2_d", text: "d. missing letter(s):", answer: "suprisingly" },
+            { id: "s2_e", text: "e. extra letter:", answer: "Althought" }
+        ];
+
+        const spelling3 = [
+            { id: "s3_1", text: "1. I would prefer more of a <em>choise</em> in school subjects.", answer: "choice" },
+            { id: "s3_2", text: "2. Nowadays it's rarely <em>necesary</em> to use public phones.", answer: "necessary" },
+            { id: "s3_3", text: "3. I was bored from the beginning and couldn't wait <em>untill</em> it was over.", answer: "until" },
+            { id: "s3_4", text: "4. We were delighted to <em>recieve</em> the award.", answer: "receive" },
+            { id: "s3_5", text: "5. The government isn't doing enough about the <em>enviroment</em>.", answer: "environment" },
+            { id: "s3_6", text: "6. I don't know <em>wether</em> that bed will be comfortable.", answer: "whether" }
+        ];
+
+        // INITIALIZATION
+        window.onload = () => {
+            renderContent();
+            // Set today's date
+            document.getElementById('studentDate').valueAsDate = new Date();
+        };
+
+        function renderContent() {
+            // Sec 1: Quiz
+            const quizContainer = document.getElementById('quiz-container');
+            quizQuestions.forEach((q, i) => {
+                quizContainer.innerHTML += `
+                    <div class="mb-3">
+                        <label class="block text-sm font-medium text-gray-800 mb-1">${q}</label>
+                        <input type="text" id="quiz_q${i}" class="sec1-input w-full p-2 border border-gray-300 rounded focus:ring focus:ring-orange-200 outline-none transition" placeholder="Your answer...">
+                        <div class="correct-answer-text">Completed</div>
+                    </div>`;
+            });
+
+            // Sec 1: Jobs
+            const jobsContainer = document.getElementById('jobs-container');
+            const jobOptionsArr = ["critic", "director", "editor", "novelist", "TV presenter"];
+            jobDefinitions.forEach(j => {
+                let optsHtml = shuffleArray([...jobOptionsArr]).map(o => `<option value="${o}">${o}</option>`).join('');
+                jobsContainer.innerHTML += `
+                    <div class="flex items-center flex-wrap sm:flex-nowrap gap-2">
+                        <select id="${j.id}" data-answer="${j.answer}" class="sec1-select p-2 border border-gray-300 rounded outline-none flex-shrink-0 w-full sm:w-auto">
+                            <option value="">Select...</option>
+                            ${optsHtml}
+                        </select>
+                        <span class="text-sm text-gray-700">${j.text}</span>
+                        <div class="correct-answer-text ml-auto w-full sm:w-auto text-right sm:text-left">Answer: ${j.answer}</div>
+                    </div>`;
+            });
+
+            // Sec 1: Listening
+            const listeningContainer = document.getElementById('listening-container');
+            listeningAudio.forEach(l => {
+                let shuffledOpts = shuffleArray([...jobOptionsArr]);
+                let optsHtml = shuffledOpts.map(o => `
+                    <label class="flex items-center gap-2 bg-white px-3 py-1.5 border border-pink-200 rounded-lg cursor-pointer hover:bg-pink-100 transition shadow-sm text-sm">
+                        <input type="radio" name="${l.id}" value="${o}" class="sec1-radio text-pink-600 focus:ring-pink-500"> ${o}
+                    </label>
+                `).join('');
+                
+                listeningContainer.innerHTML += `
+                    <div class="mb-4" id="wrapper_${l.id}">
+                        <div class="text-sm font-bold text-pink-900 mb-2 border-b border-pink-100 pb-1">${l.text}</div>
+                        <div class="flex flex-wrap gap-2 pl-2">
+                            ${optsHtml}
+                        </div>
+                        <div class="correct-answer-text ml-2 mt-1" data-answer="${l.answer}">Answer: ${l.answer}</div>
+                    </div>`;
+            });
+
+            // Sec 2: Reading Comp
+            const rcContainer = document.getElementById('reading-comp-container');
+            const rcOptionsArr = ["A", "B", "C", "D"];
+            readingComp.forEach(r => {
+                let optsHtml = shuffleArray([...rcOptionsArr]).map(o => `<option value="${o}">${o}</option>`).join('');
+                rcContainer.innerHTML += `
+                    <div class="flex items-center gap-2">
+                        <select id="${r.id}" data-answer="${r.answer}" class="sec2-select p-1 border border-gray-300 rounded outline-none">
+                            <option value="">Select...</option>
+                            ${optsHtml}
+                        </select>
+                        <span class="text-sm text-gray-700">${r.text}</span>
+                        <div class="correct-answer-text ml-2">Answer: ${r.answer}</div>
+                    </div>`;
+            });
+
+            // Sec 2: Reading Vocab
+            const rvContainer = document.getElementById('reading-vocab-container');
+            const rvOptionsArr = ["potential", "inspiration", "launched", "peak", "convinced"];
+            readingVocab.forEach(r => {
+                let parts = r.text.split("_______");
+                let optsHtml = shuffleArray([...rvOptionsArr]).map(o => `<option value="${o}">${o}</option>`).join('');
+                rvContainer.innerHTML += `
+                    <div class="text-sm text-gray-800 flex items-center flex-wrap gap-1">
+                        <span>${parts[0]}</span>
+                        <select id="${r.id}" data-answer="${r.answer}" class="sec2-select p-1 border border-gray-300 rounded outline-none bg-yellow-50 mx-1">
+                            <option value="">Select...</option>
+                            ${optsHtml}
+                        </select>
+                        <span>${parts[1]}</span>
+                        <div class="correct-answer-text w-full mt-1">Answer: ${r.answer}</div>
+                    </div>`;
+            });
+
+            // Sec 3: Grammar 1
+            const g1Container = document.getElementById('grammar1-container');
+            const g1OptionsArr = ["a", "b", "c", "d", "e", "f"];
+            g1Container.innerHTML += `<div class="mb-3 p-2 bg-blue-100 rounded text-xs text-blue-800">
+                a. action in progress present | b. action in progress past | c. action started in past, continues present <br>
+                d. fact/state present | e. single completed action past | f. past action linking back further in past
+            </div>`;
+            grammar1.forEach(g => {
+                let optsHtml = shuffleArray([...g1OptionsArr]).map(o => `<option value="${o}">${o}</option>`).join('');
+                g1Container.innerHTML += `
+                    <div class="flex items-center gap-2">
+                        <select id="${g.id}" data-answer="${g.answer}" class="sec3-select p-1 border border-gray-300 rounded outline-none">
+                            <option value="">Sel</option>
+                            ${optsHtml}
+                        </select>
+                        <span class="text-sm text-gray-800">${g.text}</span>
+                        <div class="correct-answer-text ml-2">Answer: ${g.answer}</div>
+                    </div>`;
+            });
+
+            // Sec 3: Grammar 2
+            const g2Container = document.getElementById('grammar2-container');
+            const g2OptionsArr = ["simple", "continuous", "perfect"];
+            grammar2.forEach(g => {
+                let parts = g.text.split("_______");
+                let optsHtml = shuffleArray([...g2OptionsArr]).map(o => `<option value="${o}">${o}</option>`).join('');
+                g2Container.innerHTML += `
+                    <div class="text-sm text-gray-800 flex items-center flex-wrap gap-1">
+                        <span>${parts[0]}</span>
+                        <select id="${g.id}" data-answer="${g.answer}" class="sec3-select p-1 border border-gray-300 rounded outline-none bg-red-50 mx-1">
+                            <option value="">Select...</option>
+                            ${optsHtml}
+                        </select>
+                        <span>${parts[1]}</span>
+                        <div class="correct-answer-text w-full">Answer: ${g.answer}</div>
+                    </div>`;
+            });
+
+            // Sec 3: Grammar 3
+            const g3Container = document.getElementById('grammar3-container');
+            grammar3.forEach(g => {
+                let options = [ {val: 'a', text: g.a}, {val: 'b', text: g.b} ];
+                shuffleArray(options); // Shuffle options
+                
+                let radioHtml = options.map(opt => `
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="${g.id}" value="${opt.val}" class="sec3-radio"> <span>${opt.text}</span>
+                    </label>
+                `).join('');
+
+                g3Container.innerHTML += `
+                    <div class="mb-3" id="wrapper_${g.id}">
+                        <p class="font-semibold text-sm mb-1">${g.q}</p>
+                        <div class="flex flex-col gap-1 pl-4 text-sm">
+                            ${radioHtml}
+                        </div>
+                        <div class="correct-answer-text ml-4 mt-1" data-answer="${g.answer}">Answer: ${g.answer}</div>
+                    </div>`;
+            });
+
+            // Sec 3: Grammar 4
+            document.getElementById('grammar4-container').innerHTML = grammar4Text;
+            
+            // Post-process grammar 4 selects to shuffle them dynamically and add answers
+            document.querySelectorAll('.g4-input').forEach(sel => {
+                let optionsList = Array.from(sel.options).slice(1); // skip empty default option
+                shuffleArray(optionsList);
+                optionsList.forEach(opt => sel.appendChild(opt)); // re-append in shuffled order
+                
+                let ans = sel.getAttribute('data-answer');
+                sel.insertAdjacentHTML('afterend', `<span class="correct-answer-text inline-block ml-1">(${ans})</span>`);
+            });
+
+            // Sec 4: Spelling 1
+            const s1Container = document.getElementById('spelling1-container');
+            spelling1.forEach(s => {
+                let shuffledOpts = shuffleArray([...s.opts]);
+                let optsHtml = shuffledOpts.map(o => `<label class="flex items-center gap-1 bg-white px-2 py-1 border rounded cursor-pointer"><input type="radio" name="${s.id}" value="${o}" class="sec4-radio"> ${o}</label>`).join('');
+                s1Container.innerHTML += `
+                    <div class="mb-3 text-sm" id="wrapper_${s.id}">
+                        <p class="mb-1">${s.q}</p>
+                        <div class="flex gap-3 pl-4">${optsHtml}</div>
+                        <div class="correct-answer-text ml-4 mt-1" data-answer="${s.answer}">Answer: ${s.answer}</div>
+                    </div>`;
+            });
+
+            // Sec 4: Spelling 2
+            const s2Container = document.getElementById('spelling2-container');
+            const s2OptionsArr = ["succesful", "suprisingly", "beleived", "Althought", "expecially"];
+            spelling2.forEach(s => {
+                let optsHtml = shuffleArray([...s2OptionsArr]).map(o => `<option value="${o}">${o}</option>`).join('');
+                s2Container.innerHTML += `
+                    <div class="flex items-center gap-2">
+                        <span class="w-56 text-right">${s.text}</span>
+                        <select id="${s.id}" data-answer="${s.answer}" class="sec4-select p-1 border border-gray-300 rounded outline-none flex-grow">
+                            <option value="">Select word...</option>
+                            ${optsHtml}
+                        </select>
+                        <div class="correct-answer-text ml-2">Answer: ${s.answer}</div>
+                    </div>`;
+            });
+
+            // Sec 4: Spelling 3
+            const s3Container = document.getElementById('spelling3-container');
+            spelling3.forEach(s => {
+                s3Container.innerHTML += `
+                    <div class="flex flex-col text-sm border p-2 rounded bg-white">
+                        <span class="mb-1">${s.text}</span>
+                        <input type="text" id="${s.id}" data-answer="${s.answer}" class="sec4-input p-1 border-b-2 border-indigo-200 outline-none focus:border-indigo-500 transition" placeholder="Correction...">
+                        <div class="correct-answer-text">Answer: ${s.answer}</div>
+                    </div>`;
+            });
+        }
+
+        // NAVIGATION LOGIC
+        function updateNavButtons() {
+            document.getElementById('btn-back').style.display = currentSection > 1 && currentSection <= totalSections ? 'block' : 'none';
+            document.getElementById('btn-next').style.display = currentSection < totalSections ? 'block' : 'none';
+            document.getElementById('btn-submit').style.display = currentSection === totalSections ? 'block' : 'none';
+        }
+
+        function changeSection(dir) {
+            document.getElementById(`section-${currentSection}`).classList.add('hidden');
+            document.getElementById(`section-${currentSection}`).classList.remove('active');
+            
+            currentSection += dir;
+            
+            document.getElementById(`section-${currentSection}`).classList.remove('hidden');
+            document.getElementById(`section-${currentSection}`).classList.add('active');
+            
+            updateNavButtons();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // GRADING LOGIC
+        function checkAnswers(sec) {
+            if (sectionChecked[sec]) return; // Already checked
+
+            let score = 0;
+            let container = document.getElementById(`section-${sec}`);
+
+            // Handle Text Inputs & Selects
+            container.querySelectorAll(`input[type="text"][data-answer], select[data-answer]`).forEach(el => {
+                let val = el.value.trim().toLowerCase();
+                let ans = el.getAttribute('data-answer').toLowerCase();
+                if (val === ans) {
+                    score++;
+                    el.classList.add('border-green-500', 'bg-green-50', 'text-green-800');
+                } else {
+                    el.classList.add('border-red-500', 'bg-red-50', 'text-red-800');
+                    el.parentElement.classList.add('show-correction');
+                }
+                el.disabled = true;
+            });
+
+            // Handle Media Quiz (Subjective)
+            if (sec === 1) {
+                container.querySelectorAll(`.sec1-input`).forEach(el => {
+                    if (el.value.trim().length > 0) {
+                        score++; // Any answer is correct
+                        el.classList.add('border-green-500', 'bg-green-50', 'text-green-800');
+                        el.nextElementSibling.style.color = '#22c55e'; // Green text "Completed"
+                        el.parentElement.classList.add('show-correction');
+                    } else {
+                        el.classList.add('border-red-500', 'bg-red-50');
+                    }
+                    el.disabled = true;
+                });
+            }
+
+            // Handle Radios
+            let radioGroups = {};
+            container.querySelectorAll(`input[type="radio"]`).forEach(el => {
+                let name = el.name;
+                if (!radioGroups[name]) radioGroups[name] = [];
+                radioGroups[name].push(el);
+            });
+
+            for (let name in radioGroups) {
+                let wrapper = document.getElementById(`wrapper_${name}`);
+                let correctAnsSpan = wrapper.querySelector('.correct-answer-text');
+                let correctAns = correctAnsSpan.getAttribute('data-answer');
+                let selected = document.querySelector(`input[name="${name}"]:checked`);
+                
+                if (selected && selected.value === correctAns) {
+                    score++;
+                    wrapper.classList.add('bg-green-100', 'rounded', 'p-2');
+                } else {
+                    wrapper.classList.add('bg-red-100', 'rounded', 'p-2', 'show-correction');
+                }
+                radioGroups[name].forEach(r => r.disabled = true);
+            }
+
+            sectionScores[sec] = score;
+            sectionChecked[sec] = true;
+            
+            // Disable check button
+            let btn = container.querySelector('.check-btn');
+            btn.innerHTML = `<i class="fa-solid fa-check mr-2"></i>Checked: ${score}/${sectionMaxScores[sec]}`;
+            btn.classList.replace('bg-indigo-600', 'bg-gray-400');
+            btn.classList.replace('hover:bg-indigo-700', 'cursor-not-allowed');
+            btn.disabled = true;
+
+            updateProgress();
+        }
+
+        function updateProgress() {
+            let checkedCount = Object.values(sectionChecked).filter(Boolean).length;
+            let percent = (checkedCount / totalSections) * 100;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+            document.getElementById('progress-text').innerText = `${percent}% Completed`;
+        }
+
+        // SUBMIT & RESULTS LOGIC
+        function submitWorksheet() {
+            const name = document.getElementById('studentName').value.trim();
+            const date = document.getElementById('studentDate').value;
+
+            if (!name || !date) {
+                alert("Please enter your name and date at the top before submitting.");
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
+
+            // Auto-check any unchecked sections
+            for (let i = 1; i <= totalSections; i++) {
+                if (!sectionChecked[i]) {
+                    checkAnswers(i);
+                }
+            }
+
+            // Hide normal sections, show results
+            for (let i = 1; i <= totalSections; i++) {
+                document.getElementById(`section-${i}`).classList.add('hidden');
+            }
+            
+            document.getElementById('navigation-bar').classList.add('hidden');
+            document.getElementById('results-view').classList.remove('hidden');
+            
+            // Calculate Score
+            let totalScore = 0;
+            let maxTotal = 0;
+            let sectionScoreArray = [];
+
+            for(let i=1; i<=totalSections; i++){
+                totalScore += sectionScores[i];
+                maxTotal += sectionMaxScores[i];
+                sectionScoreArray.push((sectionScores[i] / sectionMaxScores[i]) * 100);
+            }
+
+            let percentage = Math.round((totalScore / maxTotal) * 100);
+            document.getElementById('score-percentage').innerText = `${percentage}%`;
+
+            if (percentage >= 90) document.getElementById('final-feedback').innerText = "Excellent work! You have mastered these concepts.";
+            else if (percentage >= 70) document.getElementById('final-feedback').innerText = "Good job! You have a solid understanding, but review the corrections.";
+            else document.getElementById('final-feedback').innerText = "Keep practicing! Review the sections to understand your mistakes better.";
+
+            renderCharts(percentage, sectionScoreArray);
+
+            // Show PDF buttons
+            document.getElementById('navigation-bar').classList.remove('hidden');
+            document.getElementById('btn-back').style.display = 'none';
+            document.getElementById('btn-next').style.display = 'none';
+            document.getElementById('btn-submit').style.display = 'none';
+            document.getElementById('btn-pdf').style.display = 'block';
+            document.getElementById('btn-pdf').classList.remove('hidden');
+        }
+
+        function renderCharts(totalPercent, sectionPercents) {
+            // Doughnut Chart
+            const ctxPie = document.getElementById('scoreChart').getContext('2d');
+            new Chart(ctxPie, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Correct', 'Incorrect'],
+                    datasets: [{
+                        data: [totalPercent, 100 - totalPercent],
+                        backgroundColor: ['#22c55e', '#ef4444'],
+                        borderWidth: 0,
+                        cutout: '75%'
+                    }]
+                },
+                options: { plugins: { legend: { display: false } }, responsive: true, maintainAspectRatio: false }
+            });
+
+            // Bar Chart
+            const ctxBar = document.getElementById('barChart').getContext('2d');
+            new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: ['Vocab', 'Reading', 'Grammar', 'Spelling'],
+                    datasets: [{
+                        label: 'Score %',
+                        data: sectionPercents,
+                        backgroundColor: '#3b82f6',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    scales: { y: { beginAtZero: true, max: 100 } },
+                    plugins: { legend: { display: false } },
+                    responsive: true
+                }
+            });
+        }
+
+        // PDF GENERATION
+        function generatePDF() {
+            const element = document.getElementById('app-container');
+            
+            // Pre-process DOM for printing
+            element.classList.add('printing');
+            
+            // Ensure all sections are visible for the PDF
+            for (let i = 1; i <= totalSections; i++) {
+                document.getElementById(`section-${i}`).classList.remove('hidden');
+            }
+            // Keep results view visible
+            document.getElementById('results-view').classList.remove('hidden');
+
+            const opt = {
+                margin:       [0.5, 0.5, 0.5, 0.5],
+                filename:     `English_Class_${document.getElementById('studentName').value.replace(/\s+/g, '_')}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true, logging: false },
+                jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+
+            // Add loading state to button
+            const pdfBtn = document.getElementById('btn-pdf');
+            const originalBtnHtml = pdfBtn.innerHTML;
+            pdfBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-2"></i>Generating...`;
+            
+            html2pdf().set(opt).from(element).save().then(() => {
+                // Post-process DOM back to normal
+                element.classList.remove('printing');
+                for (let i = 1; i <= totalSections; i++) {
+                    document.getElementById(`section-${i}`).classList.add('hidden');
+                }
+                pdfBtn.innerHTML = originalBtnHtml;
+            });
+        }
+
+    </script>
+</body>
+</html>
